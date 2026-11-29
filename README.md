@@ -44,6 +44,11 @@ Most AI coding agents default to the same generic color palettes, identical butt
 
 ## 🖼️ Visual Showcase
 
+### 🎬 Interactive Studio & Video Walkthrough
+Watch the 40-second walkthrough highlighting brand token generation, WCAG contrast meters, multi-theme switching, and AI agent integration via MCP:
+
+> **[▶️ Watch Walkthrough Video (MP4)](assets/designmint-walkthrough.mp4)** • [🌐 Launch Live Studio](https://mohitajwani.github.io/design-mint/)
+
 ### Component Library
 ![Component Showcase](assets/components-preview.svg)
 

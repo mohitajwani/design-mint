@@ -34,3 +34,7 @@ output/
 # Logs
 *.log
 npm-debug.log*
+
+# Root working video files
+/designmint-walkthrough.mp4
+

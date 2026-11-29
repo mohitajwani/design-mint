@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>DesignMint Walkthrough Studio</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Dedicated Video Walkthrough Stage */
+    body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      background: #090D16;
+      user-select: none;
+      position: relative;
+    }
+
+    #app-viewport {
+      width: 1920px;
+      height: 1080px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Screen Views */
+    .screen-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1920px;
+      height: 1080px;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+    }
+
+    .screen-stage.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    /* Stage 1 & 2: Studio View */
+    #stage-studio {
+      background: var(--bg-canvas);
+      overflow-y: hidden;
+    }
+
+    /* Stage 3: MCP Agent Split View */
+    #stage-mcp {
+      background: #060911;
+      padding: 40px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .mcp-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mcp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(139, 92, 246, 0.15);
+      border: 1.5px solid #8B5CF6;
+      color: #DDD6FE;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .mcp-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      height: 720px;
+    }
+
+    .terminal-card {
+      background: #0D1322;
+      border: 1.5px solid #1E293B;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+    }
+
+    .terminal-titlebar {
+      background: #151E33;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #1E293B;
+    }
+
+    .terminal-dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .terminal-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dot-red { background: #EF4444; }
+    .dot-yellow { background: #F59E0B; }
+    .dot-green { background: #10B981; }
+
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #94A3B8;
+      margin-left: 8px;
+    }
+
+    .terminal-body {
+      padding: 24px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.6;
+      color: #E2E8F0;
+      overflow-y: hidden;
+      flex: 1;
+    }
+
+    .t-prompt { color: #38BDF8; font-weight: 600; }
+    .t-agent { color: #A78BFA; font-weight: 600; }
+    .t-tool { color: #FBBF24; font-weight: 600; }
+    .t-success { color: #34D399; font-weight: 600; }
+    .t-dim { color: #64748B; }
+    .t-code { color: #E2E8F0; background: #0B0F19; padding: 2px 6px; border-radius: 4px; }
+
+    /* Animated Cursor */
+    #virtual-cursor {
+      position: absolute;
+      top: 200px;
+      left: 300px;
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-4px, -2px);
+      transition: top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    #virtual-cursor svg {
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6));
+    }
+
+    .click-ring {
+      position: absolute;
+      top: -12px;
+      left: -12px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid #38BDF8;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.4);
+    }
+
+    .click-ring.active {
+      animation: pulse-click 0.4s ease-out forwards;
+    }
+
+    @keyframes pulse-click {
+      0% { opacity: 1; transform: scale(0.4); }
+      100% { opacity: 0; transform: scale(1.6); }
+    }
+
+    /* Fixed Bottom Caption Bar (LinkedIn Mute Autoplay Optimized) */
+    #caption-bar-container {
+      position: absolute;
+      bottom: 36px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      z-index: 9000;
+      pointer-events: none;
+    }
+
+    #caption-bar {
+      background: rgba(13, 20, 36, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 16px 36px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      max-width: 1400px;
+      transition: all 0.3s ease;
+    }
+
+    .caption-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .caption-pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 12px #10B981;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .caption-tag {
+      font-family: var(--font-heading);
+      font-size: 13px;
+      font-weight: 800;
+      color: #38BDF8;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .caption-divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .caption-text {
+      font-family: var(--font-body);
+      font-size: 21px;
+      font-weight: 600;
+      color: #FFFFFF;
+      line-height: 1.35;
+      letter-spacing: -0.2px;
+    }
+
+    .caption-highlight {
+      color: #34D399;
+      font-weight: 700;
+    }
+
+    .caption-accent {
+      color: #38BDF8;
+      font-weight: 700;
+    }
+
+    .caption-purple {
+      color: #C084FC;
+      font-weight: 700;
+    }
+
+    /* Outro Stage */
+    #stage-outro {
+      background: radial-gradient(circle at center, #1E1B4B 0%, #090D16 80%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 28px;
+    }
+
+    .outro-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #1E293B;
+      border: 1.5px solid #334155;
+      padding: 10px 24px;
+      border-radius: 9999px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #10B981;
+    }
+
+    .outro-title {
+      font-family: var(--font-heading);
+      font-size: 64px;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -1.5px;
+      margin: 0;
+    }
+
+    .outro-desc {
+      font-size: 24px;
+      color: #94A3B8;
+      max-width: 900px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .outro-links {
+      display: flex;
+      gap: 24px;
+      margin-top: 12px;
+    }
+
+    .outro-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .outro-pill-label {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: #38BDF8;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app-viewport">
+    
+    <!-- Stage 1 & 2: Studio View -->
+    <div class="screen-stage active" id="stage-studio">
+      <!-- Navbar -->
+      <header class="navbar">
+        <div class="nav-brand">
+          <span class="brand-logo">🌿</span>
+          <span class="brand-title">DesignMint Studio</span>
+          <span class="badge badge-accent">Interactive Experience</span>
+        </div>
+        <div class="nav-actions">
+          <div class="theme-toggle-group">
+            <button id="theme-light-btn" class="theme-btn active">☀️ Light</button>
+            <button id="theme-dark-btn" class="theme-btn">🌙 Dark</button>
+            <button id="theme-hc-btn" class="theme-btn">⚡ High Contrast (AAA)</button>
+          </div>
+          <span class="badge badge-success">WCAG 2.2 Ready</span>
+        </div>
+      </header>
+
+      <div class="container" style="max-width: 1680px; padding: 28px 40px;">
+        <!-- Studio Controls Top Section -->
+        <div class="studio-controls card" style="margin-bottom: 28px;">
+          <div class="control-row" style="grid-template-columns: 360px 380px 1fr;">
+            <!-- Brand Color Picker -->
+            <div class="control-col">
+              <label class="control-label" for="primary-picker">Primary Brand Color</label>
+              <div class="color-picker-wrapper">
+                <input type="color" id="primary-picker" value="#2563EB">
+                <input type="text" id="primary-hex" value="#2563EB" class="hex-input" style="width: 140px; font-size: 17px; font-weight: 700;">
+              </div>
+              <div class="preset-chips" style="margin-top: 10px;">
+                <button class="color-chip active" id="chip-blue" data-color="#2563EB" style="background: #2563EB;" title="Tech Blue"></button>
+                <button class="color-chip" id="chip-purple" data-color="#7C3AED" style="background: #7C3AED;" title="Purple Royale"></button>
+                <button class="color-chip" id="chip-emerald" data-color="#059669" style="background: #059669;" title="Emerald"></button>
+                <button class="color-chip" id="chip-rose" data-color="#E11D48" style="background: #E11D48;" title="Crimson"></button>
+                <button class="color-chip" id="chip-amber" data-color="#D97706" style="background: #D97706;" title="Amber"></button>
+                <button class="color-chip" id="chip-cyan" data-color="#0284C7" style="background: #0284C7;" title="Cyan"></button>
+              </div>
+            </div>
+
+            <!-- Live Contrast Meter -->
+            <div class="control-col">
+              <label class="control-label">Live WCAG Contrast Meter</label>
+              <div class="contrast-score-card" style="padding: 16px 20px;">
+                <div class="contrast-number-row">
+                  <span class="contrast-val" id="contrast-ratio" style="font-size: 32px;">5.17:1</span>
+                  <span class="badge badge-success" id="contrast-badge" style="font-size: 14px; padding: 6px 12px;">WCAG AA Pass</span>
+                </div>
+                <div class="contrast-subtext" id="contrast-status" style="font-size: 13px;">
+                  Exceeds 4.5:1 minimum required for normal body text
+                </div>
+              </div>
+            </div>
+
+            <!-- Palette info -->
+            <div class="control-col">
+              <label class="control-label">Multiplatform Support</label>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
+                <span class="badge badge-info" style="padding: 6px 12px; font-size: 13px;">📱 Compose Multiplatform</span>
+                <span class="badge badge-accent" style="padding: 6px 12px; font-size: 13px;">🍏 iOS SwiftUI</span>
+                <span class="badge badge-success" style="padding: 6px 12px; font-size: 13px;">🎯 Flutter</span>
+                <span class="badge badge-warning" style="padding: 6px 12px; font-size: 13px;">🎨 Figma Variables</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Generated 11-step Color Palette Bar -->
+          <div class="palette-preview-section" style="margin-top: 14px; padding-top: 16px;">
+            <div class="palette-header">
+              <span class="text-sm font-semibold" style="font-size: 15px;">Generated HSL Palette Scale (50 — 950)</span>
+              <span class="text-xs text-muted" id="palette-info">11 mathematically computed shades with perceptual lightness</span>
+            </div>
+            <div class="palette-strip" id="palette-strip" style="height: 52px;">
+              <!-- Populated by script -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Component Showcase Grid -->
+        <div class="component-grid" style="grid-template-columns: repeat(3, 1fr); gap: 24px;">
+          <!-- Card 1: Buttons -->
+          <div class="card comp-card">
+            <h3 class="comp-title">Accessible Buttons</h3>
+            <p class="comp-desc">Min 44px touch target • Enter/Space activation • Focus ring</p>
+            <div class="comp-demo-row">
+              <button class="btn btn-primary" id="demo-btn-primary">Primary Action</button>
+              <button class="btn btn-secondary">Secondary</button>
+              <button class="btn btn-outline">Outline</button>
+              <button class="btn btn-destructive">Destructive</button>
+            </div>
+          </div>
+
+          <!-- Card 2: Form Controls -->
+          <div class="card comp-card">
+            <h3 class="comp-title">Form Controls &amp; Selection</h3>
+            <p class="comp-desc">WAI-ARIA labels • Instant Toggle • Checkbox</p>
+            <div class="comp-demo-col">
+              <div class="toggle-wrapper" style="margin-bottom: 4px;">
+                <label class="toggle-switch">
+                  <input type="checkbox" checked id="demo-toggle">
+                  <span class="toggle-slider"></span>
+                </label>
+                <span class="text-sm font-medium" style="font-size: 15px;">Dark Theme Enabled</span>
+              </div>
+              <label class="checkbox-label" style="font-size: 15px;">
+                <input type="checkbox" checked class="dm-checkbox">
+                <span>WCAG 2.2 AA / AAA verified</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Card 3: Multi-Platform Exporter Tab Preview -->
+          <div class="card comp-card">
+            <h3 class="comp-title">Multi-Platform Code Export</h3>
+            <p class="comp-desc">Ready to import into your mobile or web codebase</p>
+            <div class="code-tabs" style="margin-bottom: 8px;">
+              <button class="code-tab-btn active" id="tab-code-cmp">Compose MP</button>
+              <button class="code-tab-btn" id="tab-code-swift">SwiftUI</button>
+              <button class="code-tab-btn" id="tab-code-css">CSS</button>
+              <button class="code-tab-btn" id="tab-code-tailwind">Tailwind</button>
+            </div>
+            <pre class="code-block" style="padding: 12px; height: 110px; font-size: 12px; margin: 0;"><code id="code-preview">// Compose Multiplatform commonMain
+val PrimaryColor = Color(0xFF7C3AED)
+@Composable fun DesignMintTheme(...)</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 3: MCP Agent Integration Split Screen -->
+    <div class="screen-stage" id="stage-mcp">
+      <div class="mcp-header-row">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <span style="font-size: 32px;">🤖</span>
+          <div>
+            <h2 style="font-family: var(--font-heading); font-size: 28px; font-weight: 800; color: #FFFFFF; margin: 0;">
+              Model Context Protocol (MCP) Integration
+            </h2>
+            <p style="color: #94A3B8; font-size: 15px; margin: 4px 0 0;">
+              AI coding agents query tokens, request component recommendations, and validate designs natively.
+            </p>
+          </div>
+        </div>
+        <div class="mcp-badge">
+          <span>⚡ Connected to @designmint/mcp-server</span>
+        </div>
+      </div>
+
+      <div class="mcp-layout">
+        <!-- Terminal 1: Agent Conversation & Tool Execution -->
+        <div class="terminal-card">
+          <div class="terminal-titlebar">
+            <div class="terminal-dots">
+              <div class="terminal-dot dot-red"></div>
+              <div class="terminal-dot dot-yellow"></div>
+              <div class="terminal-dot dot-green"></div>
+            </div>
+            <span class="terminal-title">Agent Workspace • Antigravity / Claude / Cursor</span>
+          </div>
+          <div class="terminal-body" id="mcp-terminal-content">
+            <!-- Simulated streaming content -->
+          </div>
+        </div>
+
+        <!-- Terminal 2: DesignMint MCP Server Response & Live Inspection -->
+        <div class="terminal-card">
+          <div class="terminal-titlebar">
+            <div class="terminal-dots">
+              <div class="terminal-dot dot-red"></div>
+              <div class="terminal-dot dot-yellow"></div>
+              <div class="terminal-dot dot-green"></div>
+            </div>
+            <span class="terminal-title">MCP Tool Output • Structured Design System Context</span>
+          </div>
+          <div class="terminal-body" id="mcp-response-content" style="background: #080D18;">
+            <!-- Simulated response content -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 4: Outro CTA Screen -->
+    <div class="screen-stage" id="stage-outro">
+      <div class="outro-badge">
+        <span>✓ 100% Open Source &amp; Free</span>
+      </div>
+      <h1 class="outro-title">🌿 DesignMint</h1>
+      <p class="outro-desc">
+        Give your AI coding agents a structured design language to work with.<br>
+        Tokens • Components • Multi-Platform Exports • WCAG 2.2 • Built-in MCP
+      </p>
+      <div class="outro-links">
+        <div class="outro-pill">
+          <span style="font-size: 24px;">🐙</span>
+          <span class="outro-pill-label">github.com/mohitajwani/design-mint</span>
+        </div>
+        <div class="outro-pill">
+          <span style="font-size: 24px;">🌐</span>
+          <span class="outro-pill-label">mohitajwani.github.io/design-mint</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Virtual Animated Pointer -->
+  <div id="virtual-cursor">
+    <div class="click-ring" id="click-ring"></div>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path d="M4 3L11 20L14 13L21 10L4 3Z" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- Bottom Captions Bar -->
+  <div id="caption-bar-container">
+    <div id="caption-bar">
+      <div class="caption-indicator">
+        <div class="caption-pulse-dot"></div>
+        <span class="caption-tag">DesignMint</span>
+      </div>
+      <div class="caption-divider"></div>
+      <div class="caption-text" id="caption-content">
+        Loading walkthrough...
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Automated Presentation Timeline Controller
+    const cursor = document.getElementById('virtual-cursor');
+    const clickRing = document.getElementById('click-ring');
+    const captionContent = document.getElementById('caption-content');
+    const stageStudio = document.getElementById('stage-studio');
+    const stageMcp = document.getElementById('stage-mcp');
+    const stageOutro = document.getElementById('stage-outro');
+    const terminalContent = document.getElementById('mcp-terminal-content');
+    const responseContent = document.getElementById('mcp-response-content');
+
+    function moveCursor(x, y) {
+      cursor.style.left = x + 'px';
+      cursor.style.top = y + 'px';
+    }
+
+    function triggerClick() {
+      clickRing.classList.remove('active');
+      void clickRing.offsetWidth;
+      clickRing.classList.add('active');
+    }
+
+    function setCaption(html) {
+      captionContent.innerHTML = html;
+    }
+
+    function setStage(stageName) {
+      stageStudio.classList.remove('active');
+      stageMcp.classList.remove('active');
+      stageOutro.classList.remove('active');
+
+      if (stageName === 'studio') stageStudio.classList.add('active');
+      if (stageName === 'mcp') stageMcp.classList.add('active');
+      if (stageName === 'outro') stageOutro.classList.add('active');
+    }
+
+    // Timeline Events (Total duration: 45 seconds)
+    const timeline = [
+      // SCENE 1: Brand Color Input & Scale Generation (0s - 9s)
+      {
+        time: 0.5,
+        action: () => {
+          setStage('studio');
+          setCaption('<strong>DesignMint Studio:</strong> Start with your brand color to generate an accessible design system.');
+          moveCursor(400, 300);
+        }
+      },
+      {
+        time: 2.2,
+        action: () => {
+          // Move to Purple preset chip
+          const chip = document.getElementById('chip-purple');
+          const rect = chip.getBoundingClientRect();
+          moveCursor(rect.left + 14, rect.top + 14);
+        }
+      },
+      {
+        time: 3.2,
+        action: () => {
+          triggerClick();
+          document.getElementById('chip-purple').click();
+          setCaption('Instant <span class="caption-highlight">11-step HSL color scales</span> with real-time <span class="caption-accent">WCAG 2.2 contrast validation</span>.');
+        }
+      },
+      {
+        time: 5.5,
+        action: () => {
+          // Move to Emerald chip
+          const chip = document.getElementById('chip-emerald');
+          const rect = chip.getBoundingClientRect();
+          moveCursor(rect.left + 14, rect.top + 14);
+        }
+      },
+      {
+        time: 6.5,
+        action: () => {
+          triggerClick();
+          document.getElementById('chip-emerald').click();
+        }
+      },
+      {
+        time: 8.0,
+        action: () => {
+          // Move back to Purple Royale (the star of the post!)
+          const chip = document.getElementById('chip-purple');
+          const rect = chip.getBoundingClientRect();
+          moveCursor(rect.left + 14, rect.top + 14);
+          triggerClick();
+          chip.click();
+        }
+      },
+
+      // SCENE 2: Multi-Theme Engine & Accessibility Modes (9s - 18s)
+      {
+        time: 9.8,
+        action: () => {
+          setCaption('Multi-Theme Engine: Switch between <span class="caption-accent">Light</span>, <span class="caption-purple">Dark</span>, and <span class="caption-highlight">High Contrast (AAA)</span> modes.');
+          const btn = document.getElementById('theme-dark-btn');
+          const rect = btn.getBoundingClientRect();
+          moveCursor(rect.left + 30, rect.top + 16);
+        }
+      },
+      {
+        time: 11.2,
+        action: () => {
+          triggerClick();
+          document.getElementById('theme-dark-btn').click();
+        }
+      },
+      {
+        time: 13.5,
+        action: () => {
+          // Move to High Contrast button
+          const btn = document.getElementById('theme-hc-btn');
+          const rect = btn.getBoundingClientRect();
+          moveCursor(rect.left + 45, rect.top + 16);
+        }
+      },
+      {
+        time: 14.5,
+        action: () => {
+          triggerClick();
+          document.getElementById('theme-hc-btn').click();
+          setCaption('High Contrast mode enforces <span class="caption-highlight">strict ≥ 7:1 contrast</span>, 3px focus indicators, and solid borders.');
+        }
+      },
+      {
+        time: 16.8,
+        action: () => {
+          // Switch back to Dark theme
+          const btn = document.getElementById('theme-dark-btn');
+          const rect = btn.getBoundingClientRect();
+          moveCursor(rect.left + 30, rect.top + 16);
+          triggerClick();
+          btn.click();
+        }
+      },
+
+      // SCENE 3: Reusable Accessible Components & Multi-Platform Code (18s - 27s)
+      {
+        time: 18.5,
+        action: () => {
+          setCaption('<span class="caption-accent">15+ built-in accessible components</span> with 1-click export to <span class="caption-highlight">Compose Multiplatform</span>, <span class="caption-purple">SwiftUI</span> &amp; Web.');
+          // Move to Primary Action button
+          const btn = document.getElementById('demo-btn-primary');
+          const rect = btn.getBoundingClientRect();
+          moveCursor(rect.left + 60, rect.top + 20);
+        }
+      },
+      {
+        time: 20.0,
+        action: () => {
+          triggerClick();
+          // Move to code tabs
+          const tab = document.getElementById('tab-code-cmp');
+          const rect = tab.getBoundingClientRect();
+          moveCursor(rect.left + 40, rect.top + 16);
+        }
+      },
+      {
+        time: 21.5,
+        action: () => {
+          triggerClick();
+          document.getElementById('code-preview').textContent = `// Compose Multiplatform commonMain
+package com.designmint.theme
+object DesignMintColors {
+    val Primary500 = Color(0xFF7C3AED)
+    val DarkSurface = Color(0xFF111827)
+}
+@Composable fun DesignMintTheme(...)`;
+        }
+      },
+      {
+        time: 23.5,
+        action: () => {
+          // Move to SwiftUI tab
+          const tab = document.getElementById('tab-code-swift');
+          const rect = tab.getBoundingClientRect();
+          moveCursor(rect.left + 30, rect.top + 16);
+          triggerClick();
+          document.getElementById('code-preview').textContent = `// iOS SwiftUI Design Tokens
+public enum DesignMintTokens {
+    public static let primary500 = Color(hex: "#7C3AED")
+    public static let minTouchTarget: CGFloat = 44.0
+}`;
+        }
+      },
+
+      // SCENE 4: Native MCP Integration with AI Agents (27s - 39s)
+      {
+        time: 26.5,
+        action: () => {
+          setStage('mcp');
+          setCaption('Built-in <span class="caption-purple">MCP Server</span>: AI coding agents query design tokens &amp; component specs directly.');
+          moveCursor(960, 500);
+
+          terminalContent.innerHTML = `
+            <div><span class="t-prompt">USER &gt;</span> Build a settings screen with an instant dark mode switch using our brand tokens</div>
+            <div style="margin-top:14px;"><span class="t-agent">[Agent]</span> Connecting to DesignMint MCP server... <span class="t-success">Connected ✓</span></div>
+            <div style="margin-top:8px;"><span class="t-agent">[Agent]</span> Invoking <span class="t-tool">designmint.recommend_component</span>({ requirement: "instant dark mode switch" })</div>
+          `;
+
+          responseContent.innerHTML = `
+            <div class="t-dim">// MCP Tool Response: recommend_component</div>
+            <div style="margin-top:8px;">{</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"recommendedComponent"</span>: <span style="color:#A7F3D0;">"Toggle"</span>,</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"category"</span>: <span style="color:#A7F3D0;">"inputs"</span>,</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"role"</span>: <span style="color:#A7F3D0;">"switch"</span>,</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"haptic"</span>: <span style="color:#A7F3D0;">"selection"</span>,</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"accessibility"</span>: <span style="color:#A7F3D0;">"aria-checked required • 44px min target"</span></div>
+            <div>}</div>
+          `;
+        }
+      },
+      {
+        time: 30.5,
+        action: () => {
+          setCaption('Instead of prompt guesswork, agents retrieve <span class="caption-accent">exact tokens &amp; accessibility rules</span> on demand.');
+          terminalContent.innerHTML += `
+            <div style="margin-top:12px;"><span class="t-agent">[Agent]</span> Invoking <span class="t-tool">designmint.get_tokens</span>({ category: "colors.primary" })</div>
+            <div style="margin-top:6px;"><span class="t-agent">[Agent]</span> Invoking <span class="t-tool">designmint.validate_contrast</span>({ fg: "#7C3AED", bg: "#FFFFFF" })</div>
+          `;
+
+          responseContent.innerHTML += `
+            <div style="margin-top:16px;" class="t-dim">// MCP Tool Response: validate_contrast</div>
+            <div>{</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"contrastRatio"</span>: <span style="color:#34D399;">"5.70:1"</span>,</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"wcagAA"</span>: <span style="color:#34D399;">true</span>,</div>
+            <div>&nbsp;&nbsp;<span style="color:#38BDF8;">"status"</span>: <span style="color:#34D399;">"Verified Compliant ✓"</span></div>
+            <div>}</div>
+          `;
+        }
+      },
+      {
+        time: 34.5,
+        action: () => {
+          setCaption('Agents generate <span class="caption-highlight">production-ready, brand-accurate code</span> on the first attempt.');
+          terminalContent.innerHTML += `
+            <div style="margin-top:14px;"><span class="t-success">[Agent] ✓ Design context validated. Emitting Compose Multiplatform screen:</span></div>
+            <div style="margin-top:8px; background:#070B14; padding:10px 14px; border-radius:8px; border:1px solid #1E293B; font-size:12.5px;">
+              <span style="color:#A78BFA;">@Composable</span> <span style="color:#60A5FA;">fun</span> SettingsRow() {<br>
+              &nbsp;&nbsp;Row(modifier = Modifier.<span style="color:#34D399;">designMintA11y</span>(<span style="color:#FBBF24;">"Dark Theme"</span>, Role.Switch)) {<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;Text(<span style="color:#FBBF24;">"Dark Mode"</span>, style = DesignMintTypography.bodyLarge)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;Switch(checked = isDark, onCheckedChange = { ... })<br>
+              &nbsp;&nbsp;}<br>
+              }
+            </div>
+          `;
+        }
+      },
+
+      // SCENE 5: Outro & Call to Action (39s - 45s)
+      {
+        time: 39.5,
+        action: () => {
+          setStage('outro');
+          setCaption('Open-source on GitHub: <span class="caption-accent">github.com/mohitajwani/design-mint</span> • Try the live studio!');
+          cursor.style.opacity = '0';
+        }
+      }
+    ];
+
+    // Master Timeline Runner
+    let startTime = null;
+    let nextEventIndex = 0;
+
+    function runLoop(timestamp) {
+      if (!startTime) startTime = timestamp;
+      const elapsed = (timestamp - startTime) / 1000;
+
+      while (nextEventIndex < timeline.length && elapsed >= timeline[nextEventIndex].time) {
+        timeline[nextEventIndex].action();
+        nextEventIndex++;
+      }
+
+      if (elapsed < 45) {
+        requestAnimationFrame(runLoop);
+      } else {
+        window.__walkthroughFinished = true;
+      }
+    }
+
+    // Start playback
+    requestAnimationFrame(runLoop);
+  </script>
+</body>
+</html>
