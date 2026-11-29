@@ -381,5 +381,36 @@ window.addEventListener('keydown', e => {
   }
 });
 
+// Video Chapter Handling
+const showcaseVideo = document.getElementById('walkthrough-video');
+const chapterPills = document.querySelectorAll('.chapter-pill');
+
+if (showcaseVideo && chapterPills.length > 0) {
+  chapterPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      const time = parseFloat(pill.getAttribute('data-time') || '0');
+      showcaseVideo.currentTime = time;
+      showcaseVideo.play().catch(() => {});
+      chapterPills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+    });
+  });
+
+  showcaseVideo.addEventListener('timeupdate', () => {
+    const curTime = showcaseVideo.currentTime;
+    const times = [0, 8, 16, 24];
+    let activeIndex = 0;
+    for (let i = times.length - 1; i >= 0; i--) {
+      if (curTime >= times[i]) {
+        activeIndex = i;
+        break;
+      }
+    }
+    chapterPills.forEach((p, idx) => {
+      p.classList.toggle('active', idx === activeIndex);
+    });
+  });
+}
+
 // Initialize
 updateSystem('#2563EB');

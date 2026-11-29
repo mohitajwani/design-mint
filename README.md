@@ -44,10 +44,23 @@ Most AI coding agents default to the same generic color palettes, identical butt
 
 ## 🖼️ Visual Showcase
 
-### 🎬 Interactive Studio & Video Walkthrough
-Watch the 40-second walkthrough highlighting brand token generation, WCAG contrast meters, multi-theme switching, and AI agent integration via MCP:
+### 🎬 Video Walkthrough & MCP Integration
 
-> **[▶️ Watch Walkthrough Video (MP4)](assets/designmint-walkthrough.mp4)** • [🌐 Launch Live Studio](https://mohitajwani.github.io/design-mint/)
+Watch how DesignMint compiles brand colors into 11-step HSL scales, evaluates live WCAG 2.2 contrast, switches themes, and responds to AI coding agents via the Model Context Protocol:
+
+[![DesignMint Video Walkthrough](assets/video-preview.png)](https://mohitajwani.github.io/design-mint/#video-walkthrough)
+
+<p align="center">
+  <em>Click thumbnail above to launch interactive video player on the live site</em><br/>
+  <strong><a href="https://mohitajwani.github.io/design-mint/#video-walkthrough">🌐 Open Interactive Player</a></strong> • <strong><a href="assets/designmint-walkthrough.mp4">▶️ Watch Direct MP4 (1.4MB)</a></strong> • <strong><a href="https://mohitajwani.github.io/design-mint/walkthrough.html">🖥️ Launch Fullscreen Stage</a></strong>
+</p>
+
+| Scene | Timestamp | Key Capability Shown |
+|---|---|---|
+| **Brand Token Scales** | `0:00` | Input primary brand color `#7C3AED`, generates 11-step HSL scale (50–950) with live 5.7:1 WCAG AA contrast validation. |
+| **Multi-Theme Engine** | `0:08` | Switch between Light, Dark, and High Contrast (WCAG AAA) modes with instantaneous token recalculation. |
+| **Accessible Components** | `0:16` | 15+ built-in components and multi-platform exports for **Compose Multiplatform**, SwiftUI, CSS & Tailwind. |
+| **Model Context Protocol (MCP)** | `0:24` | AI coding agents natively query tokens, audit contrast, and receive structured component recommendations. |
 
 ### Component Library
 ![Component Showcase](assets/components-preview.svg)
