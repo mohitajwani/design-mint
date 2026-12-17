@@ -23,6 +23,7 @@ import {
   checkContrast,
   runAccessibilityAudit,
   FREE_FONTS,
+  validateCodeCompliance,
 } from '@designmint/core';
 
 const server = new Server(
@@ -149,6 +150,60 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
           },
           required: ['primaryColor', 'platform'],
+        },
+      },
+      {
+        name: 'validate_code_compliance',
+        description:
+          'Validates supplied UI source code against DesignMint design tokens, component specifications, and WCAG 2.2 accessibility requirements.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            platform: {
+              type: 'string',
+              enum: ['compose', 'swiftui', 'flutter', 'web'],
+              description: 'Target UI platform for code analysis',
+            },
+            files: {
+              type: 'array',
+              description: 'Source files supplied by the agent (read-only analysis)',
+              items: {
+                type: 'object',
+                properties: {
+                  path: { type: 'string', description: 'Relative file path' },
+                  content: { type: 'string', description: 'File source code content' },
+                },
+                required: ['path', 'content'],
+              },
+            },
+            checks: {
+              type: 'array',
+              items: {
+                type: 'string',
+                enum: ['colors', 'tokens', 'components', 'accessibility'],
+              },
+              description: 'Validation categories to run (defaults to all)',
+            },
+            strictness: {
+              type: 'string',
+              enum: ['relaxed', 'standard', 'strict'],
+              default: 'standard',
+            },
+            primaryColor: {
+              type: 'string',
+              description: 'Optional primary brand hex color (default #2563EB)',
+            },
+            compliance: {
+              type: 'string',
+              enum: ['AA', 'AAA'],
+              default: 'AA',
+            },
+            exceptions: {
+              type: 'object',
+              description: 'Optional exception rules (excludePaths, approvedColors, approvedComponents, severityOverrides)',
+            },
+          },
+          required: ['platform', 'files'],
         },
       },
     ],
@@ -322,6 +377,27 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       return {
         content: [{ type: 'text', text: JSON.stringify(ds.audit, null, 2) }],
+      };
+    }
+
+    if (name === 'validate_code_compliance') {
+      const report = validateCodeCompliance({
+        platform: String(args?.platform || 'web'),
+        files: Array.isArray(args?.files)
+          ? args.files.map((f: any) => ({
+              path: String(f?.path || ''),
+              content: String(f?.content || ''),
+            }))
+          : [],
+        checks: Array.isArray(args?.checks) ? (args.checks as any[]) : undefined,
+        strictness: args?.strictness ? (String(args.strictness) as any) : undefined,
+        primaryColor: args?.primaryColor ? String(args.primaryColor) : undefined,
+        compliance: args?.compliance ? (String(args.compliance) as 'AA' | 'AAA') : undefined,
+        exceptions: args?.exceptions ? (args.exceptions as any) : undefined,
+      });
+
+      return {
+        content: [{ type: 'text', text: JSON.stringify(report, null, 2) }],
       };
     }
 

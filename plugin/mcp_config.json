@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "designmint": {
+      "command": "npx",
+      "args": ["-y", "@designmint/mcp-server"]
+    }
+  }
+}

@@ -21,3 +21,6 @@ export * from './exporters/index.js';
 
 // Schemas
 export * from './schemas/index.js';
+
+// Code compliance validator
+export * from './validator/index.js';

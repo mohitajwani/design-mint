@@ -1,0 +1,8 @@
+{
+  "name": "design-mint",
+  "version": "0.1.0",
+  "description": "DesignMint — accessibility-first design system generator, multi-platform token exporter, and code compliance validator for AI coding agents.",
+  "author": "Mohit Ajwani",
+  "license": "MIT",
+  "repository": "https://github.com/mohitajwani/design-mint"
+}
