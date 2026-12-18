@@ -9,6 +9,7 @@ import { SelectComponent } from './select.js';
 import { CheckboxComponent, RadioComponent, ToggleComponent } from './checkbox.js';
 import { TextComponent, HeadingComponent, BadgeComponent, ChipComponent } from './text.js';
 import { CardComponent, TabsComponent, ModalComponent, AlertComponent, TooltipComponent } from './card.js';
+import { NumberInputComponent, SearchBarComponent, SkeletonComponent, CircularTimerComponent } from './extended.js';
 
 export class ComponentRegistry {
   private components: Map<string, ComponentDefinition> = new Map();
@@ -34,6 +35,10 @@ export class ComponentRegistry {
       ModalComponent,
       AlertComponent,
       TooltipComponent,
+      NumberInputComponent,
+      SearchBarComponent,
+      SkeletonComponent,
+      CircularTimerComponent,
     ];
 
     for (const comp of defaults) {
@@ -149,6 +154,46 @@ export class ComponentRegistry {
         reasoning: 'Alert provides contextual, high-visibility feedback for successes, errors, and system warnings.',
         alternatives: ['Modal', 'Tooltip'],
         accessibilityNotes: ['Uses role="alert" with aria-live="polite" and status icons (not color alone).'],
+      };
+    }
+
+    if (q.includes('stepper') || q.includes('quantity') || q.includes('increment') || q.includes('number input')) {
+      const comp = this.get('NumberInput')!;
+      return {
+        recommendedComponent: comp,
+        reasoning: 'NumberInput provides +/- stepper controls with min/max boundary handling and spinbutton semantics.',
+        alternatives: ['Input'],
+        accessibilityNotes: ['Use role="spinbutton" with aria-valuenow, aria-valuemin, and aria-valuemax.'],
+      };
+    }
+
+    if (q.includes('search') || q.includes('find') || q.includes('query')) {
+      const comp = this.get('SearchBar')!;
+      return {
+        recommendedComponent: comp,
+        reasoning: 'SearchBar provides a dedicated search input with clear action and optional keyboard shortcut hint.',
+        alternatives: ['Input'],
+        accessibilityNotes: ['Use role="searchbox" and label the clear button for screen readers.'],
+      };
+    }
+
+    if (q.includes('loading') || q.includes('skeleton') || q.includes('shimmer') || q.includes('placeholder')) {
+      const comp = this.get('Skeleton')!;
+      return {
+        recommendedComponent: comp,
+        reasoning: 'Skeleton preserves layout geometry during async loads and reduces perceived latency.',
+        alternatives: ['Alert'],
+        accessibilityNotes: ['Set aria-busy="true" on the container and respect prefers-reduced-motion.'],
+      };
+    }
+
+    if (q.includes('timer') || q.includes('countdown') || q.includes('otp')) {
+      const comp = this.get('CircularTimer')!;
+      return {
+        recommendedComponent: comp,
+        reasoning: 'CircularTimer communicates remaining time visually and textually for OTPs or time-boxed actions.',
+        alternatives: ['Badge'],
+        accessibilityNotes: ['Use role="timer" and avoid announcing every second tick to screen readers.'],
       };
     }
 

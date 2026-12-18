@@ -11,6 +11,7 @@ import { initCommand } from './commands/init.js';
 import { generateCommand } from './commands/generate.js';
 import { auditCommand } from './commands/audit.js';
 import { recommendCommand } from './commands/recommend.js';
+import { checkCommand } from './commands/check.js';
 
 const program = new Command();
 
@@ -43,5 +44,15 @@ program
   .command('recommend <query>')
   .description('Ask which UI component to use for a specific user interaction need')
   .action(recommendCommand);
+
+program
+  .command('check <targets...>')
+  .description('Validate UI source files against DesignMint tokens, components, and WCAG 2.2 rules')
+  .requiredOption('-p, --platform <platform>', 'Target platform: compose, swiftui, flutter, web')
+  .option('--primary <hex>', 'Primary brand hex color', '#2563EB')
+  .option('--compliance <level>', 'WCAG level: AA or AAA', 'AA')
+  .option('--strictness <level>', 'Strictness: relaxed, standard, strict', 'standard')
+  .option('--json', 'Output machine-readable JSON report')
+  .action(checkCommand);
 
 program.parse(process.argv);

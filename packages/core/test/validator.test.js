@@ -212,4 +212,12 @@ describe('DesignMint Code Compliance Validator', () => {
     assert.equal(report.summary.files_scanned, 2);
     assert.equal(report.summary.passed, true);
   });
+
+  it('9. Registry recommends NumberInput, SearchBar, Skeleton, and CircularTimer', async () => {
+    const { defaultRegistry } = await import('../dist/index.js');
+    assert.equal(defaultRegistry.recommend('quantity stepper').recommendedComponent.name, 'NumberInput');
+    assert.equal(defaultRegistry.recommend('search bar').recommendedComponent.name, 'SearchBar');
+    assert.equal(defaultRegistry.recommend('loading skeleton').recommendedComponent.name, 'Skeleton');
+    assert.equal(defaultRegistry.recommend('otp countdown timer').recommendedComponent.name, 'CircularTimer');
+  });
 });
